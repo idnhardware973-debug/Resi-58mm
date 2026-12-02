@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#EE4D2D">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Resi58mm">
+    <title>Resi58mm - Crop Resi Shopee Portrait 58mm</title>
+
+    <link id="pwaManifestLink" rel="manifest">
+    <link id="appleTouchIcon" rel="apple-touch-icon">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: contain;
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 8px;
+            border-radius: 999px;
+            background: #e2e8f0;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #EE4D2D;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(238, 77, 45, 0.45);
+            margin-top: -7px;
+            cursor: pointer;
+        }
+        #cropBoxOverlay {
+            touch-action: none;
+            user-select: none;
+        }
+        .crop-handle {
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            background: #EE4D2D;
+            border: 3px solid #ffffff;
+            border-radius: 50%;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+            z-index: 20;
+            touch-action: none;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col pb-24 sm:pb-12">
+
+    <header class="sticky top-0 z-40 bg-[#EE4D2D] text-white shadow-md">
+        <div class="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center border border-white/25">
+                    <i class="ph-bold ph-printer text-xl text-white"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="font-extrabold text-base tracking-tight leading-none">Resi58mm</h1>
+                        <span class="text-[10px] font-bold bg-white text-[#EE4D2D] px-1.5 py-0.5 rounded-md leading-none">READY</span>
+                    </div>
+                    <p class="text-[11px] text-orange-100 leading-tight mt-0.5">Crop Resi Shopee Portrait 58mm</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button id="btConnectHeaderBtn" type="button" class="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 active:scale-95 transition-all text-white font-bold text-xs px-2.5 sm:px-3 py-2 rounded-xl shadow-sm border border-white/15">
+                    <span id="btStatusDot" class="w-2 h-2 rounded-full bg-rose-400 shrink-0"></span>
+                    <i class="ph-bold ph-bluetooth text-base text-sky-400"></i>
+                    <span id="btHeaderLabel" class="max-w-[95px] sm:max-w-[140px] truncate">Konek Printer BT</span>
+                </button>
+
+                <button id="openBtAppModalBtn" type="button" title="Integrasi Aplikasi Bluetooth Print" class="flex items-center justify-center bg-white/15 hover:bg-white/25 active:scale-95 transition-all text-white p-2 rounded-xl border border-white/25">
+                    <i class="ph-bold ph-gear-six text-base"></i>
+                </button>
+
+                <button id="openInstallModalBtn" type="button" class="flex items-center gap-1 bg-white text-[#EE4D2D] hover:bg-orange-50 active:scale-95 transition-all font-bold text-xs px-2.5 sm:px-3 py-2 rounded-xl shadow-sm">
+                    <i class="ph-bold ph-device-mobile-camera text-base"></i>
+                    <span id="installBtnLabel">Instal App</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div id="btConnectedBanner" class="hidden bg-slate-900 text-white border-b border-slate-800">
+        <div class="max-w-4xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>Terhubung ke: <b id="btConnectedDeviceName" class="text-emerald-300">Thermal Printer</b></span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" id="btTestPrintBtn" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 font-bold text-[11px] flex items-center gap-1">
+                    <i class="ph-bold ph-receipt"></i> Tes Cetak
+                </button>
+                <button type="button" id="btDisconnectBtn" class="px-2.5 py-1 rounded-lg bg-rose-600/90 hover:bg-rose-600 font-bold text-[11px]">
+                    Putuskan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <main class="flex-grow max-w-4xl w-full mx-auto px-3 sm:px-5 pt-4 space-y-4">
+        <div id="toastBox" class="hidden fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-xs font-medium">
+            <i id="toastIcon" class="ph-fill ph-check-circle text-emerald-400 text-lg shrink-0"></i>
+            <span id="toastMessage" class="flex-grow leading-snug">Siap digunakan</span>
+        </div>
+
+        <section id="uploadSection" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-6">
+            <label for="pdfFileInput" id="dropZone" class="flex flex-col items-center justify-center border-2 border-dashed border-orange-300 hover:border-[#EE4D2D] bg-orange-50/40 hover:bg-orange-50/80 rounded-2xl p-6 sm:p-8 text-center cursor-pointer transition-all">
+                <div class="w-14 h-14 rounded-2xl bg-[#EE4D2D] text-white flex items-center justify-center shadow-md shadow-orange-500/25 mb-3">
+                    <i class="ph-bold ph-file-pdf text-3xl"></i>
+                </div>
+                <h2 class="text-base sm:text-lg font-bold text-slate-900">Pilih File PDF Resi Shopee</h2>
+                <p class="text-xs sm:text-sm text-slate-500 mt-1 max-w-md">
+                    Bisa pilih 1 file atau banyak file PDF sekaligus. Otomatis dipotong & diputar <span class="font-semibold text-slate-700">Portrait 58mm</span>.
+                </p>
+                <div class="mt-4 inline-flex items-center gap-2 bg-[#EE4D2D] text-white font-semibold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow-sm">
+                    <i class="ph-bold ph-upload-simple text-base"></i>
+                    <span>Buka File PDF</span>
+                </div>
+                <input type="file" id="pdfFileInput" accept="application/pdf" multiple class="hidden">
+            </label>
+
+            <div id="loadingIndicator" class="hidden mt-4 p-4 rounded-xl bg-orange-50 border border-orange-200 flex items-center gap-3">
+                <div class="w-6 h-6 border-3 border-[#EE4D2D] border-t-transparent rounded-full animate-spin shrink-0"></div>
+                <div class="text-xs">
+                    <p id="loadingText" class="font-bold text-slate-800">Membaca halaman PDF...</p>
+                    <p class="text-slate-500 mt-0.5">Merender resolusi tinggi agar barcode tajam</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="editorSection" class="hidden space-y-4">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div class="px-4 py-3 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <i class="ph-duotone ph-crop text-[#EE4D2D] text-xl"></i>
+                        <h3 class="font-bold text-sm text-slate-800">Area Potong & Pratinjau 58mm</h3>
+                    </div>
+                    <span id="previewDimBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800">
+                        48 × 83 mm (384×664px)
+                    </span>
+                </div>
+
+                <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+                    <div class="flex flex-col items-center">
+                        <div class="w-full flex items-center justify-between text-xs mb-2">
+                            <span class="font-semibold text-slate-600 flex items-center gap-1">
+                                <i class="ph-bold ph-hand-pointing text-[#EE4D2D]"></i> Geser kotak oranye di PDF:
+                            </span>
+                            <span class="text-[11px] text-slate-400">Halaman 1</span>
+                        </div>
+
+                        <div id="sourceWrapper" class="relative inline-block bg-slate-200 rounded-xl overflow-hidden shadow-inner border border-slate-300 max-w-full">
+                            <canvas id="sourcePreviewCanvas" class="block max-w-full h-auto max-h-[340px]"></canvas>
+                            <div id="maskTop" class="absolute left-0 right-0 top-0 bg-slate-950/55 pointer-events-none"></div>
+                            <div id="maskBottom" class="absolute left-0 right-0 bottom-0 bg-slate-950/55 pointer-events-none"></div>
+                            <div id="maskLeft" class="absolute left-0 bg-slate-950/55 pointer-events-none"></div>
+                            <div id="maskRight" class="absolute right-0 bg-slate-950/55 pointer-events-none"></div>
+
+                            <div id="cropBoxOverlay" class="absolute border-2 border-[#EE4D2D] bg-transparent cursor-move">
+                                <div class="w-full h-full grid grid-cols-2 grid-rows-2 pointer-events-none opacity-40">
+                                    <div class="border-r border-b border-dashed border-white"></div>
+                                    <div class="border-b border-dashed border-white"></div>
+                                    <div class="border-r border-dashed border-white"></div>
+                                    <div></div>
+                                </div>
+                                <div data-handle="nw" class="crop-handle -top-3 -left-3 cursor-nwse-resize"></div>
+                                <div data-handle="ne" class="crop-handle -top-3 -right-3 cursor-nesw-resize"></div>
+                                <div data-handle="sw" class="crop-handle -bottom-3 -left-3 cursor-nesw-resize"></div>
+                                <div data-handle="se" class="crop-handle -bottom-3 -right-3 cursor-nwse-resize"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col items-center">
+                        <div class="w-full flex items-center justify-between text-xs mb-2">
+                            <span class="font-semibold text-emerald-700 flex items-center gap-1">
+                                <i class="ph-fill ph-check-circle"></i> Hasil Portrait Siap Cetak:
+                            </span>
+                            <span class="text-[11px] text-slate-500">Rotasi 90°</span>
+                        </div>
+
+                        <div class="w-full bg-slate-100 rounded-xl p-3 border border-slate-200 flex items-center justify-center min-h-[260px] max-h-[340px]">
+                            <img id="liveResultPreview" alt="Pratinjau Resi 58mm" class="max-h-[310px] w-auto object-contain rounded shadow-md border border-slate-300 bg-white">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 space-y-4">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-slate-700">1. Pilih Ukuran Kertas PDF Sumber</span>
+                        <div class="flex items-center gap-3">
+                            <button type="button" id="autoDetectBtn" class="text-xs font-semibold text-emerald-600 hover:underline flex items-center gap-1">
+                                <i class="ph-bold ph-magic-wand"></i> Auto-Detect Garis
+                            </button>
+                            <button type="button" id="resetDefaultBtn" class="text-xs font-semibold text-[#EE4D2D] hover:underline flex items-center gap-1">
+                                <i class="ph-bold ph-arrow-counter-clockwise"></i> Reset
+                            </button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="presetGroup">
+                        <button type="button" data-preset="a6_shopee" class="preset-btn py-2.5 px-2.5 rounded-xl border-2 border-[#EE4D2D] bg-orange-50 text-[#EE4D2D] text-left transition-all">
+                            <div class="text-xs font-bold">A6 Persis Contoh</div>
+                            <div class="text-[10px] opacity-80 mt-0.5">Default (1 : 1.72)</div>
+                        </button>
+                        <button type="button" data-preset="a4_corner" class="preset-btn py-2.5 px-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-left transition-all">
+                            <div class="text-xs font-bold">A4 Pojok Kiri Atas</div>
+                            <div class="text-[10px] text-slate-500 mt-0.5">Atas 2%, Bawah 48%</div>
+                        </button>
+                        <button type="button" data-preset="a4_large" class="preset-btn py-2.5 px-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-left transition-all">
+                            <div class="text-xs font-bold">A4 Tengah Besar</div>
+                            <div class="text-[10px] text-slate-500 mt-0.5">Atas 3%, Bawah 50%</div>
+                        </button>
+                        <button type="button" data-preset="full_label" class="preset-btn py-2.5 px-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-left transition-all">
+                            <div class="text-xs font-bold">Full Resi</div>
+                            <div class="text-[10px] text-slate-500 mt-0.5">Atas 1%, Bawah 99%</div>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-700">2. Resolusi & Ketajaman Kertas 58mm</span>
+                        <span class="text-[10px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded">Area Cetak 48mm</span>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2" id="resolutionGroup">
+                        <button type="button" data-width="384" class="res-btn py-2.5 px-2.5 rounded-xl border-2 border-[#EE4D2D] bg-orange-50 text-[#EE4D2D] text-left transition-all">
+                            <div class="text-xs font-bold">58mm Std (384px)</div>
+                            <div class="text-[10px] opacity-80 mt-0.5">203 DPI Native</div>
+                        </button>
+                        <button type="button" data-width="576" class="res-btn py-2.5 px-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-left transition-all">
+                            <div class="text-xs font-bold">58mm HD (576px)</div>
+                            <div class="text-[10px] text-slate-500 mt-0.5">300 DPI Tajam</div>
+                        </button>
+                        <button type="button" data-width="0" class="res-btn py-2.5 px-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-left transition-all">
+                            <div class="text-xs font-bold">Asli PDF (300 DPI)</div>
+                            <div class="text-[10px] text-slate-500 mt-0.5">Resolusi Penuh</div>
+                        </button>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+                        <label class="flex items-center justify-between gap-3 cursor-pointer">
+                            <div class="flex items-start gap-2.5">
+                                <i class="ph-duotone ph-barcode text-[#EE4D2D] text-xl mt-0.5 shrink-0"></i>
+                                <div>
+                                    <div class="text-xs font-bold text-slate-800">Hitam-Putih Anti-Buram (Thermal)</div>
+                                    <div class="text-[11px] text-slate-500">Mempertegas barcode & alamat di kertas 58mm</div>
+                                </div>
+                            </div>
+                            <input type="checkbox" id="bwModeToggle" checked class="w-4 h-4 accent-[#EE4D2D] rounded cursor-pointer">
+                        </label>
+
+                        <div id="thresholdControlBox" class="pt-1">
+                            <div class="flex justify-between text-[11px] mb-1">
+                                <span class="text-slate-600 font-medium">Ketebalan Tinta (Threshold)</span>
+                                <span id="valThreshold" class="font-bold text-slate-800">Sedang (160)</span>
+                            </div>
+                            <input type="range" id="bwThresholdSlider" min="110" max="210" step="5" value="160" class="w-full">
+                        </div>
+                    </div>
+                </div>
+
+                <details class="pt-2 border-t border-slate-100 group">
+                    <summary class="list-none flex items-center justify-between cursor-pointer text-xs font-bold text-slate-700 py-1">
+                        <span class="flex items-center gap-1.5">
+                            <i class="ph-bold ph-sliders-horizontal text-[#EE4D2D]"></i>
+                            <span>3. Atur Persentase Crop Manual</span>
+                        </span>
+                        <i class="ph-bold ph-caret-down text-slate-400 group-open:rotate-180 transition-transform"></i>
+                    </summary>
+
+                    <div class="pt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-600">Batas Atas (Top)</span>
+                                <span id="valTop" class="font-bold text-slate-800">2.0%</span>
+                            </div>
+                            <input type="range" id="sliderTop" min="0" max="90" step="0.5" value="2.0" class="w-full">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-600">Batas Bawah (Bottom)</span>
+                                <span id="valBottom" class="font-bold text-slate-800">51.5%</span>
+                            </div>
+                            <input type="range" id="sliderBottom" min="10" max="100" step="0.5" value="51.5" class="w-full">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-600">Batas Kiri (Left)</span>
+                                <span id="valLeft" class="font-bold text-slate-800">2.0%</span>
+                            </div>
+                            <input type="range" id="sliderLeft" min="0" max="90" step="0.5" value="2.0" class="w-full">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-600">Batas Kanan (Right)</span>
+                                <span id="valRight" class="font-bold text-slate-800">53.5%</span>
+                            </div>
+                            <input type="range" id="sliderRight" min="20" max="100" step="0.5" value="53.5" class="w-full">
+                        </div>
+                    </div>
+                    <div class="pt-3 flex justify-end">
+                        <button type="button" id="applyToAllPagesBtn" class="px-4 py-2 rounded-xl bg-[#EE4D2D] hover:bg-[#d94122] text-white font-bold text-xs flex items-center gap-1.5 shadow-sm active:scale-95 transition-all">
+                            <i class="ph-bold ph-check-square-offset text-base"></i>
+                            <span>Terapkan ke Semua Halaman</span>
+                        </button>
+                    </div>
+                </details>
+            </div>
+
+            <div class="space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                    <div>
+                        <h3 class="font-bold text-sm sm:text-base text-slate-900">
+                            Hasil Siap Cetak (<span id="totalPagesCount">0</span> Resi)
+                        </h3>
+                        <p class="text-[11px] text-slate-500">Gunakan <b>Cetak BT</b> untuk cetak langsung atau <b>Share</b> untuk aplikasi Bluetooth Print</p>
+                    </div>
+                    <div class="hidden sm:flex items-center gap-2">
+                        <button type="button" id="desktopPrintAllBtBtn" class="inline-flex items-center gap-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-sm transition-all">
+                            <i class="ph-bold ph-bluetooth text-base"></i>
+                            <span>Cetak Semua ke Bluetooth</span>
+                        </button>
+                        <button type="button" id="downloadZipBtn" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-sm transition-all">
+                            <i class="ph-bold ph-file-zip text-base"></i>
+                            <span>Unduh Semua (ZIP)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="resultsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+            </div>
+        </section>
+    </main>
+
+    <div id="mobileActionBar" class="hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 py-2.5 sm:hidden">
+        <div class="flex items-center gap-1.5 max-w-lg mx-auto">
+            <label for="pdfFileInput" class="py-2.5 px-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 font-bold text-xs flex items-center justify-center gap-1 cursor-pointer">
+                <i class="ph-bold ph-file-pdf text-base text-[#EE4D2D]"></i>
+                <span>PDF</span>
+            </label>
+            <button type="button" id="mobilePrintAllBtBtn" class="flex-[1.3] py-2.5 px-2.5 rounded-xl bg-sky-600 text-white font-bold text-xs flex items-center justify-center gap-1">
+                <i class="ph-bold ph-bluetooth text-base"></i>
+                <span id="mobileBtAllLabel">Cetak Semua ke Bluetooth</span>
+            </button>
+            <button type="button" id="mobileShareFirstBtn" class="py-2.5 px-2.5 rounded-xl bg-[#EE4D2D] text-white font-bold text-xs flex items-center justify-center gap-1">
+                <i class="ph-bold ph-share-network text-base"></i>
+                <span>Share</span>
+            </button>
+            <button type="button" id="mobileZipBtn" class="py-2.5 px-2.5 rounded-xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center gap-1">
+                <i class="ph-bold ph-file-zip text-base"></i>
+                <span>ZIP</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="btAppModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden animate-slide-up max-h-[90vh] flex flex-col">
+            <div class="bg-slate-900 px-5 py-4 text-white flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center">
+                        <i class="ph-bold ph-printer text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-sm">Integrasi Bluetooth Print App</h3>
+                        <p class="text-[11px] text-slate-400">Skema URL & Share ke mate.bluetoothprint</p>
+                    </div>
+                </div>
+                <button type="button" id="closeBtAppModalBtn" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center">
+                    <i class="ph-bold ph-x text-base"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4 overflow-y-auto text-xs">
+                <div class="p-3.5 rounded-2xl bg-orange-50 border border-orange-200 space-y-2">
+                    <p class="font-bold text-slate-900">Cara Tercepat (Tanpa Server / Offline):</p>
+                    <p class="text-slate-600 leading-relaxed">
+                        Tekan tombol <b>Share / Kirim ke Bluetooth Print</b> lalu pilih aplikasi <b>Bluetooth Print</b> dari menu Android.
+                    </p>
+                    <button type="button" id="modalShareToBtAppBtn" class="w-full py-2.5 px-3 rounded-xl bg-[#EE4D2D] hover:bg-[#d94122] text-white font-bold flex items-center justify-center gap-1.5">
+                        <i class="ph-bold ph-share-network text-base"></i>
+                        <span>Share / Kirim ke Bluetooth Print</span>
+                    </button>
+                </div>
+
+                <div class="space-y-2">
+                    <label for="btSchemeUrlInput" class="block font-bold text-slate-800">
+                        URL Endpoint JSON (<code class="text-[#EE4D2D]">my.bluetoothprint.scheme://</code>)
+                    </label>
+                    <input type="url" id="btSchemeUrlInput" placeholder="https://domainanda.com/response.php" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-[#EE4D2D] focus:outline-none text-xs">
+                    <a id="btSchemeTriggerLink" href="my.bluetoothprint.scheme://https://www.matetech.in/myfiles/temp/response.php" class="w-full py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold flex items-center justify-center gap-1.5">
+                        <i class="ph-bold ph-arrow-square-out text-base"></i>
+                        <span>Cetak via Scheme URL</span>
+                    </a>
+                </div>
+
+                <div class="pt-3 border-t border-slate-200 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-slate-800">Contoh Kode Server (response.php)</span>
+                        <button type="button" id="copyPhpCodeBtn" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px] flex items-center gap-1">
+                            <i class="ph-bold ph-copy"></i>
+                            <span>Salin Contoh Kode PHP</span>
+                        </button>
+                    </div>
+                    <textarea id="phpSampleTextarea" readonly rows="6" class="w-full p-2.5 rounded-xl bg-slate-900 text-emerald-300 font-mono text-[10px] leading-relaxed focus:outline-none"><?php
+header('Content-Type: application/json');
+$a = array();
+$obj = new stdClass();
+$obj->type = 1;
+$obj->path = 'https://domainanda.com/resi_58mm.jpg';
+$obj->align = 0;
+array_push($a, $obj);
+echo json_encode($a, JSON_FORCE_OBJECT);
+?></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="installModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden animate-slide-up">
+            <div class="bg-[#EE4D2D] px-5 py-4 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
+                        <i class="ph-bold ph-device-mobile text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-sm">Instal Resi58mm di HP</h3>
+                        <p class="text-[11px] text-orange-100">Unduh file index.html siap upload</p>
+                    </div>
+                </div>
+                <button type="button" id="closeInstallModalBtn" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center">
+                    <i class="ph-bold ph-x text-base"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-3.5 text-xs text-slate-600 max-h-[75vh] overflow-y-auto">
+                <div id="nativeInstallBanner" class="hidden p-3.5 rounded-2xl bg-orange-50 border border-orange-200 flex items-center justify-between gap-3">
+                    <div>
+                        <p class="font-bold text-slate-900">Instal Otomatis Tersedia!</p>
+                        <p class="text-slate-600 mt-0.5">Pasang ikon Resi58mm langsung ke HP Anda.</p>
+                    </div>
+                    <button type="button" id="triggerNativeInstallBtn" class="shrink-0 bg-[#EE4D2D] text-white font-bold text-xs px-4 py-2.5 rounded-xl">
+                        Pasang Sekarang
+                    </button>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <p class="font-bold text-slate-900">Unduh File Siap Upload (<code class="text-[#EE4D2D]">index.html</code>)</p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Langsung upload file ini ke GitHub Pages atau hosting gratis.</p>
+                        </div>
+                        <button type="button" id="downloadIndexHtmlBtn" class="shrink-0 bg-[#EE4D2D] hover:bg-[#d94122] text-white font-bold text-xs px-3.5 py-2.5 rounded-xl shadow-sm flex items-center gap-1.5 active:scale-95 transition-all">
+                            <i class="ph-bold ph-download-simple text-base"></i>
+                            <span>Unduh</span>
+                        </button>
+                    </div>
+                </div>
+
+                <p class="leading-relaxed">
+                    Klik tombol <b class="text-slate-800">Unduh</b> di atas untuk menyimpan <code class="text-[#EE4D2D]">index.html</code> ke HP/komputer Anda, lalu tinggal upload file tersebut tanpa perlu edit kode apa pun.
+                </p>
+
+                <button type="button" id="confirmCloseInstallBtn" class="w-full py-3 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-slate-800">
+                    Mengerti, Tutup Panduan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="zoomModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4" onclick="closeZoomModal()">
+        <div class="bg-white rounded-2xl max-w-sm w-full overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+            <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                <span id="zoomModalTitle" class="text-xs font-bold text-slate-800 truncate">Pratinjau Resi</span>
+                <button type="button" onclick="closeZoomModal()" class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-600">
+                    <i class="ph-bold ph-x"></i>
+                </button>
+            </div>
+            <div class="p-4 bg-slate-100 flex justify-center max-h-[70vh] overflow-auto">
+                <img id="zoomModalImg" src="" alt="Zoom Resi" class="w-auto max-w-full h-auto rounded shadow border border-slate-300 bg-white">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function setupDynamicPWA() {
+            try {
+                const iconCanvas = document.createElement('canvas');
+                iconCanvas.width = 512;
+                iconCanvas.height = 512;
+                const ctx = iconCanvas.getContext('2d');
+                ctx.fillStyle = '#EE4D2D';
+                ctx.beginPath();
+                ctx.roundRect(0, 0, 512, 512, 112);
+                ctx.fill();
+                ctx.fillStyle = '#FFFFFF';
+                ctx.beginPath();
+                ctx.roundRect(136, 86, 240, 340, 24);
+                ctx.fill();
+                ctx.fillStyle = '#EE4D2D';
+                ctx.font = 'bold 42px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('58mm', 256, 386);
+
+                const iconDataUrl = iconCanvas.toDataURL('image/png');
+                document.getElementById('appleTouchIcon').href = iconDataUrl;
+
+                const manifestObj = {
+                    name: 'Resi 58mm Cropper',
+                    short_name: 'Resi58mm',
+                    start_url: window.location.href,
+                    display: 'standalone',
+                    background_color: '#f8fafc',
+                    theme_color: '#EE4D2D',
+                    orientation: 'portrait',
+                    icons: [
+                        { src: iconDataUrl, sizes: '192x192', type: 'image/png' },
+                        { src: iconDataUrl, sizes: '512x512', type: 'image/png' }
+                    ]
+                };
+
+                const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+                document.getElementById('pwaManifestLink').href = URL.createObjectURL(manifestBlob);
+            } catch (_) {}
+        })();
+
+        let deferredInstallPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            document.getElementById('nativeInstallBanner').classList.remove('hidden');
+        });
+
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        const PRESETS = {
+            a6_shopee: { top: 2.0, bottom: 51.5, left: 2.0, right: 53.5 },
+            a4_corner: { top: 2.0, bottom: 48.0, left: 2.0, right: 48.0 },
+            a4_large: { top: 3.0, bottom: 50.0, left: 3.0, right: 52.0 },
+            full_label: { top: 1.0, bottom: 99.0, left: 1.0, right: 99.0 }
+        };
+
+        const state = {
+            rawPages: [],
+            croppedResults: [],
+            crop: { top: 2.0, bottom: 51.5, left: 2.0, right: 53.5 },
+            rotation: 90,
+            targetWidth: 384,
+            bwMode: true,
+            bwThreshold: 160,
+            renderScale: 3.0,
+            dragMode: null,
+            dragStart: { x: 0, y: 0, crop: null },
+            bt: { device: null, characteristic: null, isPrinting: false }
+        };
+
+        let toastTimer = null;
+        function showToast(msg, type = 'success') {
+            const box = document.getElementById('toastBox');
+            const icon = document.getElementById('toastIcon');
+            document.getElementById('toastMessage').textContent = msg;
+            icon.className = type === 'error'
+                ? 'ph-fill ph-warning-circle text-rose-400 text-lg shrink-0'
+                : type === 'info'
+                    ? 'ph-fill ph-info text-sky-400 text-lg shrink-0'
+                    : 'ph-fill ph-check-circle text-emerald-400 text-lg shrink-0';
+            box.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
+        }
+
+        function dataURLToBlob(dataUrl) {
+            const parts = dataUrl.split(';base64,');
+            const contentType = parts[0].split(':')[1];
+            const raw = window.atob(parts[1]);
+            const uInt8Array = new Uint8Array(raw.length);
+            for (let i = 0; i < raw.length; ++i) uInt8Array[i] = raw.charCodeAt(i);
+            return new Blob([uInt8Array], { type: contentType });
+        }
+
+        const pdfFileInput = document.getElementById('pdfFileInput');
+        const dropZone = document.getElementById('dropZone');
+
+        pdfFileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files.length > 0) handleFiles(Array.from(e.target.files));
+        });
+
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-[#EE4D2D]'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-[#EE4D2D]'));
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-[#EE4D2D]');
+            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) handleFiles(Array.from(e.dataTransfer.files));
+        });
+
+        async function handleFiles(files) {
+            const pdfFiles = files.filter(f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
+            if (pdfFiles.length === 0) {
+                showToast('Harap pilih file berformat PDF.', 'error');
+                return;
+            }
+            const loadingEl = document.getElementById('loadingIndicator');
+            const loadingText = document.getElementById('loadingText');
+            loadingEl.classList.remove('hidden');
+
+            try {
+                state.rawPages = [];
+                let pageCounter = 0;
+                for (const file of pdfFiles) {
+                    const arrayBuffer = await file.arrayBuffer();
+                    const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                    for (let p = 1; p <= pdfDoc.numPages; p++) {
+                        pageCounter++;
+                        loadingText.textContent = `Memproses ${file.name} (Halaman ${p}/${pdfDoc.numPages})...`;
+                        const page = await pdfDoc.getPage(p);
+                        const viewport = page.getViewport({ scale: state.renderScale });
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+                        canvas.width = viewport.width;
+                        canvas.height = viewport.height;
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                        await page.render({ canvasContext: ctx, viewport }).promise;
+                        state.rawPages.push({ id: `page_${Date.now()}_${pageCounter}`, fileName: file.name, pageNum: p, sourceCanvas: canvas });
+                    }
+                }
+                loadingEl.classList.add('hidden');
+                document.getElementById('editorSection').classList.remove('hidden');
+                document.getElementById('mobileActionBar').classList.remove('hidden');
+                state.crop = { ...PRESETS.a6_shopee };
+                renderSourcePreview();
+                updateCropOverlayUI();
+                processAllPages();
+                showToast(`Berhasil memuat ${state.rawPages.length} halaman resi!`, 'success');
+            } catch (err) {
+                loadingEl.classList.add('hidden');
+                showToast('Gagal membaca file PDF.', 'error');
+            } finally {
+                pdfFileInput.value = '';
+            }
+        }
+
+        function updateCropOverlayUI() {
+            const map = [
+                ['valTop', 'sliderTop', state.crop.top],
+                ['valBottom', 'sliderBottom', state.crop.bottom],
+                ['valLeft', 'sliderLeft', state.crop.left],
+                ['valRight', 'sliderRight', state.crop.right]
+            ];
+            map.forEach(([vId, sId, val]) => {
+                const vEl = document.getElementById(vId);
+                const sEl = document.getElementById(sId);
+                if (vEl) vEl.textContent = `${val.toFixed(1)}%`;
+                if (sEl) sEl.value = val;
+            });
+
+            const box = document.getElementById('cropBoxOverlay');
+            if (box) {
+                box.style.top = `${state.crop.top}%`;
+                box.style.left = `${state.crop.left}%`;
+                box.style.width = `${Math.max(5, state.crop.right - state.crop.left)}%`;
+                box.style.height = `${Math.max(5, state.crop.bottom - state.crop.top)}%`;
+            }
+
+            const mTop = document.getElementById('maskTop');
+            const mBottom = document.getElementById('maskBottom');
+            const mLeft = document.getElementById('maskLeft');
+            const mRight = document.getElementById('maskRight');
+            if (mTop) mTop.style.height = `${state.crop.top}%`;
+            if (mBottom) mBottom.style.height = `${Math.max(0, 100 - state.crop.bottom)}%`;
+            if (mLeft) {
+                mLeft.style.top = `${state.crop.top}%`;
+                mLeft.style.bottom = `${Math.max(0, 100 - state.crop.bottom)}%`;
+                mLeft.style.width = `${state.crop.left}%`;
+            }
+            if (mRight) {
+                mRight.style.top = `${state.crop.top}%`;
+                mRight.style.bottom = `${Math.max(0, 100 - state.crop.bottom)}%`;
+                mRight.style.width = `${Math.max(0, 100 - state.crop.right)}%`;
+            }
+
+            if (state.rawPages.length > 0) {
+                const res = cropAndProcessCanvas(state.rawPages[0].sourceCanvas);
+                const livePreview = document.getElementById('liveResultPreview');
+                const dimBadge = document.getElementById('previewDimBadge');
+                if (livePreview) livePreview.src = res.dataUrl;
+                if (dimBadge) dimBadge.textContent = `48 × ${res.estMmHeight} mm (${res.width}×${res.height}px)`;
+            }
+        }
+
+        let processDebounce = null;
+        function scheduleProcessAll() {
+            updateCropOverlayUI();
+            clearTimeout(processDebounce);
+            processDebounce = setTimeout(processAllPages, 60);
+        }
+
+        function processAllPages() {
+            if (state.rawPages.length === 0) return;
+            state.croppedResults = state.rawPages.map((pageObj, idx) => {
+                const processed = cropAndProcessCanvas(pageObj.sourceCanvas);
+                const baseName = pageObj.fileName.replace(/\.pdf$/i, '');
+                const suffix = state.rawPages.length > 1 ? `_hal${pageObj.pageNum}` : `_${idx + 1}`;
+                return { id: pageObj.id, outputName: `${baseName}${suffix}_58mm.jpg`, pageNum: pageObj.pageNum, ...processed };
+            });
+            renderResultsGrid();
+        }
+
+        function cropAndProcessCanvas(sourceCanvas) {
+            const srcW = sourceCanvas.width;
+            const srcH = sourceCanvas.height;
+            const sx = Math.round((state.crop.left / 100) * srcW);
+            const sy = Math.round((state.crop.top / 100) * srcH);
+            const sw = Math.max(10, Math.round(((state.crop.right - state.crop.left) / 100) * srcW));
+            const sh = Math.max(10, Math.round(((state.crop.bottom - state.crop.top) / 100) * srcH));
+
+            const rotCanvas = document.createElement('canvas');
+            const rotCtx = rotCanvas.getContext('2d');
+            rotCanvas.width = sh;
+            rotCanvas.height = sw;
+            rotCtx.fillStyle = '#FFFFFF';
+            rotCtx.fillRect(0, 0, rotCanvas.width, rotCanvas.height);
+            rotCtx.save();
+            rotCtx.translate(rotCanvas.width / 2, rotCanvas.height / 2);
+            rotCtx.rotate((state.rotation * Math.PI) / 180);
+            rotCtx.drawImage(sourceCanvas, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh);
+            rotCtx.restore();
+
+            const outCanvas = document.createElement('canvas');
+            const outCtx = outCanvas.getContext('2d');
+            if (state.targetWidth > 0) {
+                outCanvas.width = state.targetWidth;
+                outCanvas.height = Math.max(10, Math.round(state.targetWidth * (rotCanvas.height / rotCanvas.width)));
+            } else {
+                outCanvas.width = rotCanvas.width;
+                outCanvas.height = rotCanvas.height;
+            }
+            outCtx.fillStyle = '#FFFFFF';
+            outCtx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+            outCtx.drawImage(rotCanvas, 0, 0, outCanvas.width, outCanvas.height);
+
+            if (state.bwMode) {
+                const imgData = outCtx.getImageData(0, 0, outCanvas.width, outCanvas.height);
+                const d = imgData.data;
+                const thresh = state.bwThreshold;
+                const upper = Math.min(245, thresh + 55);
+                const range = Math.max(1, upper - thresh);
+                for (let i = 0; i < d.length; i += 4) {
+                    const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                    const val = lum <= thresh ? 0 : lum >= upper ? 255 : Math.round(((lum - thresh) / range) * 255);
+                    d[i] = d[i + 1] = d[i + 2] = val;
+                }
+                outCtx.putImageData(imgData, 0, 0);
+            }
+
+            const estMmHeight = Math.round((outCanvas.height / outCanvas.width) * 48);
+            const dataUrl = outCanvas.toDataURL('image/jpeg', 0.95);
+            return { dataUrl, blob: dataURLToBlob(dataUrl), width: outCanvas.width, height: outCanvas.height, estMmHeight };
+        }
+
+        function renderSourcePreview() {
+            if (state.rawPages.length === 0) return;
+            const firstCanvas = state.rawPages[0].sourceCanvas;
+            const previewCanvas = document.getElementById('sourcePreviewCanvas');
+            const ctx = previewCanvas.getContext('2d');
+            const scale = Math.min(1, 480 / firstCanvas.width);
+            previewCanvas.width = Math.max(1, Math.round(firstCanvas.width * scale));
+            previewCanvas.height = Math.max(1, Math.round(firstCanvas.height * scale));
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, previewCanvas.width, previewCanvas.height);
+            ctx.drawImage(firstCanvas, 0, 0, previewCanvas.width, previewCanvas.height);
+        }
+
+        (function initInteractiveCropBox() {
+            const cropBox = document.getElementById('cropBoxOverlay');
+            const sourceWrapper = document.getElementById('sourceWrapper');
+            if (!cropBox || !sourceWrapper) return;
+
+            function getPoint(ev) {
+                if (ev.touches && ev.touches[0]) return { x: ev.touches[0].clientX, y: ev.touches[0].clientY };
+                if (ev.changedTouches && ev.changedTouches[0]) return { x: ev.changedTouches[0].clientX, y: ev.changedTouches[0].clientY };
+                return { x: ev.clientX, y: ev.clientY };
+            }
+
+            function onDown(ev) {
+                if (state.rawPages.length === 0) return;
+                ev.preventDefault();
+                ev.stopPropagation();
+                const pt = getPoint(ev);
+                state.dragMode = ev.target?.dataset?.handle || 'move';
+                state.dragStart = { x: pt.x, y: pt.y, crop: { ...state.crop } };
+                window.addEventListener('mousemove', onMove, { passive: false });
+                window.addEventListener('touchmove', onMove, { passive: false });
+                window.addEventListener('mouseup', onUp);
+                window.addEventListener('touchend', onUp);
+            }
+
+            function onMove(ev) {
+                if (!state.dragMode || !state.dragStart.crop) return;
+                ev.preventDefault();
+                const rect = sourceWrapper.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+                const pt = getPoint(ev);
+                const dx = ((pt.x - state.dragStart.x) / rect.width) * 100;
+                const dy = ((pt.y - state.dragStart.y) / rect.height) * 100;
+                const s = state.dragStart.crop;
+                let t = s.top, b = s.bottom, l = s.left, r = s.right;
+                if (state.dragMode === 'move') {
+                    const w = s.right - s.left, h = s.bottom - s.top;
+                    l = Math.max(0, Math.min(100 - w, s.left + dx));
+                    r = l + w;
+                    t = Math.max(0, Math.min(100 - h, s.top + dy));
+                    b = t + h;
+                } else {
+                    if (state.dragMode.includes('n')) t = Math.max(0, Math.min(b - 8, s.top + dy));
+                    if (state.dragMode.includes('s')) b = Math.min(100, Math.max(t + 8, s.bottom + dy));
+                    if (state.dragMode.includes('w')) l = Math.max(0, Math.min(r - 8, s.left + dx));
+                    if (state.dragMode.includes('e')) r = Math.min(100, Math.max(l + 8, s.right + dx));
+                }
+                state.crop = { top: Math.round(t * 2) / 2, bottom: Math.round(b * 2) / 2, left: Math.round(l * 2) / 2, right: Math.round(r * 2) / 2 };
+                clearActivePresetStyle();
+                scheduleProcessAll();
+            }
+
+            function onUp() {
+                state.dragMode = null;
+                state.dragStart.crop = null;
+                window.removeEventListener('mousemove', onMove);
+                window.removeEventListener('touchmove', onMove);
+                window.removeEventListener('mouseup', onUp);
+                window.removeEventListener('touchend', onUp);
+            }
+
+            cropBox.addEventListener('mousedown', onDown);
+            cropBox.addEventListener('touchstart', onDown, { passive: false });
+        })();
+
+        function renderResultsGrid() {
+            const grid = document.getElementById('resultsGrid');
+            document.getElementById('totalPagesCount').textContent = state.croppedResults.length;
+            grid.innerHTML = '';
+            state.croppedResults.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden flex flex-col justify-between';
+                card.innerHTML = `
+                    <div class="p-3 bg-slate-100/80 flex items-center justify-center relative cursor-pointer" onclick="openZoomModal(${index})">
+                        <img src="${item.dataUrl}" alt="${item.outputName}" class="max-h-60 w-auto object-contain rounded shadow-sm border border-slate-300 bg-white">
+                        <span class="absolute top-2.5 left-2.5 bg-slate-900/80 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">Hal ${item.pageNum}</span>
+                    </div>
+                    <div class="p-3.5 space-y-2.5">
+                        <div>
+                            <p class="text-xs font-bold text-slate-800 truncate">${item.outputName}</p>
+                            <div class="flex items-center justify-between text-[11px] text-slate-500 mt-1">
+                                <span>58mm: <b class="text-slate-700">48 × ${item.estMmHeight} mm</b></span>
+                                <span>${item.width}×${item.height}px</span>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" onclick="printSingleViaBluetooth(${index})" class="py-2.5 px-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs flex items-center justify-center gap-1">
+                                <i class="ph-bold ph-bluetooth text-sm"></i><span>Cetak BT</span>
+                            </button>
+                            <button type="button" onclick="shareToPrinter(${index})" class="py-2.5 px-2 rounded-xl bg-[#EE4D2D] hover:bg-[#d94122] text-white font-bold text-xs flex items-center justify-center gap-1">
+                                <i class="ph-bold ph-share-network text-sm"></i><span>Share</span>
+                            </button>
+                            <button type="button" onclick="downloadSingleJpg(${index})" class="py-2.5 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-1">
+                                <i class="ph-bold ph-download-simple text-sm"></i><span>JPG</span>
+                            </button>
+                        </div>
+                    </div>`;
+                grid.appendChild(card);
+            });
+        }
+
+        async function shareToPrinter(index) {
+            const item = state.croppedResults[index];
+            if (!item) return;
+            try {
+                const file = new File([item.blob], item.outputName, { type: 'image/jpeg' });
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({ files: [file], title: item.outputName });
+                } else {
+                    downloadSingleJpg(index);
+                }
+            } catch (err) {
+                if (err.name !== 'AbortError') downloadSingleJpg(index);
+            }
+        }
+
+        function downloadSingleJpg(index) {
+            const item = state.croppedResults[index];
+            if (!item) return;
+            const a = document.createElement('a');
+            a.href = item.dataUrl;
+            a.download = item.outputName;
+            a.click();
+        }
+
+        async function downloadAllAsZip() {
+            if (state.croppedResults.length === 0) return;
+            const zip = new JSZip();
+            state.croppedResults.forEach(item => zip.file(item.outputName, item.blob));
+            const content = await zip.generateAsync({ type: 'blob' });
+            const url = URL.createObjectURL(content);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Resi_Shopee_58mm_${Date.now()}.zip`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        const KNOWN_BT_SERVICES = [
+            '000018f0-0000-1000-8000-00805f9b34fb',
+            '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+            '0000ff00-0000-1000-8000-00805f9b34fb',
+            'e7810a71-73ae-499d-8c15-faa9aef0c3f2'
+        ];
+
+        function updateBluetoothUI(status, name = '') {
+            const dot = document.getElementById('btStatusDot');
+            const label = document.getElementById('btHeaderLabel');
+            const banner = document.getElementById('btConnectedBanner');
+            const devName = document.getElementById('btConnectedDeviceName');
+            if (status === 'connected') {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+                label.textContent = name || 'Terhubung';
+                devName.textContent = name || 'Printer Thermal 58mm';
+                banner.classList.remove('hidden');
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-rose-400 shrink-0';
+                label.textContent = 'Konek Printer BT';
+                banner.classList.add('hidden');
+            }
+        }
+
+        async function connectBluetoothPrinter() {
+            if (!navigator.bluetooth) {
+                document.getElementById('btAppModal').classList.remove('hidden');
+                return false;
+            }
+            try {
+                const device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: KNOWN_BT_SERVICES });
+                const server = await device.gatt.connect();
+                let writeChar = null;
+                for (const uuid of KNOWN_BT_SERVICES) {
+                    try {
+                        const service = await server.getPrimaryService(uuid);
+                        const chars = await service.getCharacteristics();
+                        writeChar = chars.find(c => c.properties.writeWithoutResponse || c.properties.write);
+                        if (writeChar) break;
+                    } catch (_) {}
+                }
+                if (!writeChar) throw new Error('No write characteristic');
+                state.bt.device = device;
+                state.bt.characteristic = writeChar;
+                updateBluetoothUI('connected', device.name || 'Printer 58mm');
+                showToast(`Terhubung ke ${device.name || 'Printer 58mm'}!`, 'success');
+                return true;
+            } catch (err) {
+                updateBluetoothUI('disconnected');
+                document.getElementById('btAppModal').classList.remove('hidden');
+                return false;
+            }
+        }
+
+        async function sendEscPosChunks(byteArray) {
+            if (!state.bt.characteristic) throw new Error('Belum konek');
+            const useNoResp = Boolean(state.bt.characteristic.properties.writeWithoutResponse);
+            for (let i = 0; i < byteArray.length; i += 100) {
+                const slice = byteArray.slice(i, i + 100);
+                if (useNoResp) await state.bt.characteristic.writeValueWithoutResponse(slice);
+                else await state.bt.characteristic.writeValue(slice);
+                await new Promise(r => setTimeout(r, 18));
+            }
+        }
+
+        function buildEscPosRasterCommand(dataUrl) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => {
+                    const printWidth = 384;
+                    const printHeight = Math.max(8, Math.round(printWidth * (img.height / img.width)));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = printWidth;
+                    canvas.height = printHeight;
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillRect(0, 0, printWidth, printHeight);
+                    ctx.drawImage(img, 0, 0, printWidth, printHeight);
+                    const imgData = ctx.getImageData(0, 0, printWidth, printHeight).data;
+                    const bytesPerRow = printWidth / 8;
+                    const rasterData = new Uint8Array(bytesPerRow * printHeight);
+                    for (let y = 0; y < printHeight; y++) {
+                        for (let b = 0; b < bytesPerRow; b++) {
+                            let val = 0;
+                            for (let bit = 0; bit < 8; bit++) {
+                                const px = (y * printWidth + (b * 8 + bit)) * 4;
+                                const lum = 0.299 * imgData[px] + 0.587 * imgData[px + 1] + 0.114 * imgData[px + 2];
+                                if (lum < 165) val |= (1 << (7 - bit));
+                            }
+                            rasterData[y * bytesPerRow + b] = val;
+                        }
+                    }
+                    const header = new Uint8Array([0x1B, 0x40, 0x1D, 0x76, 0x30, 0x00, bytesPerRow & 0xFF, (bytesPerRow >> 8) & 0xFF, printHeight & 0xFF, (printHeight >> 8) & 0xFF]);
+                    const footer = new Uint8Array([0x1B, 0x64, 0x03]);
+                    const full = new Uint8Array(header.length + rasterData.length + footer.length);
+                    full.set(header, 0);
+                    full.set(rasterData, header.length);
+                    full.set(footer, header.length + rasterData.length);
+                    resolve(full);
+                };
+                img.onerror = reject;
+                img.src = dataUrl;
+            });
+        }
+
+        async function printSingleViaBluetooth(index) {
+            const item = state.croppedResults[index];
+            if (!item) return;
+            if (!state.bt.characteristic && !(await connectBluetoothPrinter())) return;
+            const payload = await buildEscPosRasterCommand(item.dataUrl);
+            await sendEscPosChunks(payload);
+            showToast(`Resi halaman ${item.pageNum} dikirim ke printer!`, 'success');
+        }
+
+        async function printAllViaBluetooth() {
+            if (state.croppedResults.length === 0) return;
+            if (!state.bt.characteristic && !(await connectBluetoothPrinter())) return;
+            for (let i = 0; i < state.croppedResults.length; i++) {
+                const payload = await buildEscPosRasterCommand(state.croppedResults[i].dataUrl);
+                await sendEscPosChunks(payload);
+                await new Promise(r => setTimeout(r, 400));
+            }
+            showToast('Semua resi selesai dicetak!', 'success');
+        }
+
+        document.getElementById('btConnectHeaderBtn').addEventListener('click', connectBluetoothPrinter);
+        document.getElementById('btDisconnectBtn').addEventListener('click', () => {
+            if (state.bt.device?.gatt?.connected) state.bt.device.gatt.disconnect();
+            state.bt.device = state.bt.characteristic = null;
+            updateBluetoothUI('disconnected');
+        });
+        document.getElementById('btTestPrintBtn').addEventListener('click', async () => {
+            const enc = new TextEncoder();
+            await sendEscPosChunks(new Uint8Array([0x1B, 0x40, ...enc.encode('TES PRINTER 58MM OK\n\n\n')]));
+        });
+
+        ['Top', 'Bottom', 'Left', 'Right'].forEach((dir) => {
+            document.getElementById(`slider${dir}`).addEventListener('input', (e) => {
+                const val = parseFloat(e.target.value);
+                const k = dir.toLowerCase();
+                if (k === 'top' && val < state.crop.bottom - 5) state.crop.top = val;
+                if (k === 'bottom' && val > state.crop.top + 5) state.crop.bottom = val;
+                if (k === 'left' && val < state.crop.right - 5) state.crop.left = val;
+                if (k === 'right' && val > state.crop.left + 5) state.crop.right = val;
+                clearActivePresetStyle();
+                scheduleProcessAll();
+            });
+        });
+
+        document.getElementById('applyToAllPagesBtn').addEventListener('click', processAllPages);
+
+        document.querySelectorAll('.res-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.targetWidth = parseInt(btn.getAttribute('data-width'), 10);
+                document.querySelectorAll('.res-btn').forEach(b => b.className = 'res-btn py-2.5 px-2.5 rounded-xl border border-slate-200 text-slate-700 text-left');
+                btn.className = 'res-btn py-2.5 px-2.5 rounded-xl border-2 border-[#EE4D2D] bg-orange-50 text-[#EE4D2D] text-left';
+                scheduleProcessAll();
+            });
+        });
+
+        document.getElementById('bwModeToggle').addEventListener('change', (e) => {
+            state.bwMode = e.target.checked;
+            scheduleProcessAll();
+        });
+        document.getElementById('bwThresholdSlider').addEventListener('input', (e) => {
+            state.bwThreshold = parseInt(e.target.value, 10);
+            document.getElementById('valThreshold').textContent = `Level (${state.bwThreshold})`;
+            scheduleProcessAll();
+        });
+
+        document.getElementById('downloadZipBtn').addEventListener('click', downloadAllAsZip);
+        document.getElementById('mobileZipBtn').addEventListener('click', downloadAllAsZip);
+        document.getElementById('desktopPrintAllBtBtn').addEventListener('click', printAllViaBluetooth);
+        document.getElementById('mobilePrintAllBtBtn').addEventListener('click', printAllViaBluetooth);
+        document.getElementById('mobileShareFirstBtn').addEventListener('click', () => {
+            if (state.croppedResults.length > 0) shareToPrinter(0);
+        });
+
+        const btAppModal = document.getElementById('btAppModal');
+        document.getElementById('openBtAppModalBtn').addEventListener('click', () => btAppModal.classList.remove('hidden'));
+        document.getElementById('closeBtAppModalBtn').addEventListener('click', () => btAppModal.classList.add('hidden'));
+        document.getElementById('btSchemeUrlInput').addEventListener('input', (e) => {
+            const url = e.target.value.trim() || 'https://www.matetech.in/myfiles/temp/response.php';
+            document.getElementById('btSchemeTriggerLink').href = `my.bluetoothprint.scheme://${url}`;
+        });
+        document.getElementById('modalShareToBtAppBtn').addEventListener('click', () => {
+            btAppModal.classList.add('hidden');
+            if (state.croppedResults.length > 0) shareToPrinter(0);
+        });
+        document.getElementById('copyPhpCodeBtn').addEventListener('click', () => {
+            const ta = document.getElementById('phpSampleTextarea');
+            ta.select();
+            document.execCommand('copy');
+            showToast('Kode PHP disalin!', 'success');
+        });
+
+        function clearActivePresetStyle() {
+            document.querySelectorAll('.preset-btn').forEach(b => b.className = 'preset-btn py-2.5 px-2.5 rounded-xl border border-slate-200 text-slate-700 text-left');
+        }
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const k = btn.getAttribute('data-preset');
+                if (!PRESETS[k]) return;
+                state.crop = { ...PRESETS[k] };
+                clearActivePresetStyle();
+                btn.className = 'preset-btn py-2.5 px-2.5 rounded-xl border-2 border-[#EE4D2D] bg-orange-50 text-[#EE4D2D] text-left';
+                scheduleProcessAll();
+            });
+        });
+        document.getElementById('resetDefaultBtn').addEventListener('click', () => {
+            state.crop = { ...PRESETS.a6_shopee };
+            scheduleProcessAll();
+        });
+        document.getElementById('autoDetectBtn').addEventListener('click', () => {
+            if (state.rawPages.length === 0) return;
+            const c = state.rawPages[0].sourceCanvas;
+            const ctx = c.getContext('2d');
+            const d = ctx.getImageData(0, 0, c.width, c.height).data;
+            let minX = c.width, minY = c.height, maxX = 0, maxY = 0;
+            for (let y = 0; y < c.height; y += 4) {
+                for (let x = 0; x < c.width; x += 4) {
+                    const idx = (y * c.width + x) * 4;
+                    if ((d[idx] + d[idx + 1] + d[idx + 2]) / 3 < 180) {
+                        if (x < minX) minX = x; if (x > maxX) maxX = x;
+                        if (y < minY) minY = y; if (y > maxY) maxY = y;
+                    }
+                }
+            }
+            if (maxX > minX && maxY > minY) {
+                const w = maxX - minX, h = maxY - minY;
+                state.crop = {
+                    top: Math.round(Math.max(0, ((minY - 6) / c.height) * 100) * 2) / 2,
+                    bottom: Math.round(Math.min(100, ((minY + h * 0.515) / c.height) * 100) * 2) / 2,
+                    left: Math.round(Math.max(0, ((minX - 6) / c.width) * 100) * 2) / 2,
+                    right: Math.round(Math.min(100, ((minX + w * 0.535) / c.width) * 100) * 2) / 2
+                };
+                scheduleProcessAll();
+            }
+        });
+
+        const installModal = document.getElementById('installModal');
+        document.getElementById('openInstallModalBtn').addEventListener('click', () => installModal.classList.remove('hidden'));
+        document.getElementById('closeInstallModalBtn').addEventListener('click', () => installModal.classList.add('hidden'));
+        document.getElementById('confirmCloseInstallBtn').addEventListener('click', () => installModal.classList.add('hidden'));
+
+        document.getElementById('downloadIndexHtmlBtn').addEventListener('click', () => {
+            try {
+                const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+                const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'index.html';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                showToast('File index.html siap upload berhasil diunduh!', 'success');
+            } catch (err) {
+                showToast('Gagal mengunduh index.html.', 'error');
+            }
+        });
+
+        document.getElementById('triggerNativeInstallBtn').addEventListener('click', async () => {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            installModal.classList.add('hidden');
+        });
+
+        function openZoomModal(index) {
+            const item = state.croppedResults[index];
+            if (!item) return;
+            document.getElementById('zoomModalTitle').textContent = item.outputName;
+            document.getElementById('zoomModalImg').src = item.dataUrl;
+            document.getElementById('zoomModal').classList.remove('hidden');
+        }
+        function closeZoomModal() {
+            document.getElementById('zoomModal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
